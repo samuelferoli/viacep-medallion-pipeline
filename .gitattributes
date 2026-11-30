@@ -1,3 +1,3 @@
 # The dashboard page is a viewer for the pipeline output, not the core of the project.
 # Excluding it from GitHub's language stats keeps the repository labeled as Python.
-index.html linguist-detectable=false
+index.html linguist-vendored linguist-detectable=false
