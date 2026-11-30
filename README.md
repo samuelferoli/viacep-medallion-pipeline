@@ -1,4 +1,6 @@
-# CEP Medallion Pipeline
+# ViaCEP Medallion Pipeline
+
+[![Tests](https://github.com/samuelferoli/viacep-medallion-pipeline/actions/workflows/tests.yml/badge.svg)](https://github.com/samuelferoli/viacep-medallion-pipeline/actions/workflows/tests.yml)
 
 [🇧🇷 Versão em Português](LEIA-ME.md)
 
@@ -115,5 +117,16 @@ datalake/
 ├── silver/  # JSON per ZIP code + consolidado_ceps.csv
 └── gold/    # complete report + distributions by dimension
 ```
+
+## Limitations and Next Steps
+
+This is a deliberately small, local project. Known limitations:
+
+* storage is plain JSON and CSV files on the local filesystem, without a columnar format (Parquet/Delta) or a database;
+* Silver reprocesses every Bronze file on each run instead of loading only new files;
+* API calls are sequential and a failed request is not retried;
+* execution is manual through the command line, with no scheduler or orchestrator.
+
+Possible next steps: incremental loading with a processing checkpoint, retries with backoff, Parquet or a PostgreSQL target for Silver/Gold, and a scheduled run.
 
 This project is intended for educational and portfolio purposes. The server was designed for local execution, not for direct production exposure.
