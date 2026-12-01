@@ -4,9 +4,11 @@ from __future__ import annotations
 
 import argparse
 import http.server
+import logging
 import webbrowser
 from functools import partial
 from pathlib import Path
+from typing import Any
 from urllib.parse import unquote, urlsplit
 
 
@@ -14,6 +16,7 @@ BASE_DIR = Path(__file__).resolve().parent
 HOST = "127.0.0.1"
 PORTA_PADRAO = 8000
 EXTENSOES_DADOS = {".csv", ".json"}
+logger = logging.getLogger(__name__)
 
 
 class DashboardHTTPRequestHandler(http.server.SimpleHTTPRequestHandler):
@@ -47,6 +50,9 @@ class DashboardHTTPRequestHandler(http.server.SimpleHTTPRequestHandler):
         self.send_header("Referrer-Policy", "no-referrer")
         super().end_headers()
 
+    def log_message(self, format: str, *args: Any) -> None:
+        logger.info("%s - %s", self.address_string(), format % args)
+
 
 class ServidorDashboard(http.server.ThreadingHTTPServer):
     allow_reuse_address = True
@@ -56,14 +62,14 @@ def iniciar_servidor(porta: int = PORTA_PADRAO, abrir_navegador: bool = True) ->
     handler = partial(DashboardHTTPRequestHandler, directory=str(BASE_DIR))
     with ServidorDashboard((HOST, porta), handler) as servidor:
         url = f"http://{HOST}:{porta}"
-        print(f"Dashboard disponível em {url}")
-        print("Para encerrar o servidor, pressione CTRL+C.")
+        logger.info("Dashboard disponível em %s", url)
+        logger.info("Para encerrar o servidor, pressione CTRL+C.")
         if abrir_navegador:
             webbrowser.open(url)
         try:
             servidor.serve_forever()
         except KeyboardInterrupt:
-            print("\nServidor encerrado pelo usuário.")
+            logger.info("Servidor encerrado pelo usuário.")
 
 
 def criar_parser() -> argparse.ArgumentParser:
@@ -74,6 +80,11 @@ def criar_parser() -> argparse.ArgumentParser:
 
 
 def main() -> None:
+    logging.basicConfig(
+        level=logging.INFO,
+        format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
+        datefmt="%Y-%m-%d %H:%M:%S",
+    )
     args = criar_parser().parse_args()
     iniciar_servidor(args.porta, not args.sem_navegador)
 

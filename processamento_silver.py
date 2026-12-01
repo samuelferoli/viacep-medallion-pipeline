@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import csv
 import json
+import logging
 import re
 from datetime import datetime
 from pathlib import Path
@@ -16,6 +17,7 @@ PASTA_SILVER = BASE_DIR / "datalake" / "silver"
 PADRAO_ARQUIVO_BRONZE = re.compile(
     r"^dados_cep_(\d{8}_\d{6})(?:_(\d{6}))?\.json$"
 )
+logger = logging.getLogger(__name__)
 
 
 def extrair_data_arquivo(nome_arquivo: str | Path) -> datetime:
@@ -70,13 +72,13 @@ def processar_camada_silver(
     pasta_silver: Path = PASTA_SILVER,
 ) -> int:
     """Processa toda a Bronze e mantém o registro mais recente de cada CEP."""
-    print("Iniciando processamento da Camada Silver...")
+    logger.info("Iniciando processamento da Camada Silver...")
     arquivos_bronze = sorted(pasta_bronze.glob("dados_cep_*.json"))
     if not arquivos_bronze:
-        print("Nenhum arquivo encontrado na camada Bronze para processar.")
+        logger.warning("Nenhum arquivo encontrado na camada Bronze para processar.")
         return 0
 
-    print(f"Encontrados {len(arquivos_bronze)} arquivos na camada Bronze.")
+    logger.info("Encontrados %d arquivos na camada Bronze.", len(arquivos_bronze))
     ceps_unicos: dict[str, tuple[dict[str, Any], datetime]] = {}
 
     for caminho_arquivo in arquivos_bronze:
@@ -86,7 +88,9 @@ def processar_camada_silver(
             if not isinstance(dados_brutos, dict):
                 raise ValueError("o JSON raiz não é um objeto")
             if dados_brutos.get("erro") is True or dados_brutos.get("erro") == "true":
-                print(f"Ignorando {caminho_arquivo.name}: resposta de CEP inválido.")
+                logger.warning(
+                    "Ignorando %s: resposta de CEP inválido.", caminho_arquivo.name
+                )
                 continue
 
             dados_processados = limpar_e_padronizar(
@@ -97,10 +101,10 @@ def processar_camada_silver(
             if anterior is None or data_extracao > anterior[1]:
                 ceps_unicos[cep] = (dados_processados, data_extracao)
         except (OSError, json.JSONDecodeError, ValueError) as erro:
-            print(f"Ignorando {caminho_arquivo.name}: {erro}.")
+            logger.warning("Ignorando %s: %s.", caminho_arquivo.name, erro)
 
     if not ceps_unicos:
-        print("Nenhum registro válido foi encontrado na camada Bronze.")
+        logger.error("Nenhum registro válido foi encontrado na camada Bronze.")
         return 0
 
     pasta_silver.mkdir(parents=True, exist_ok=True)
@@ -125,11 +129,18 @@ def processar_camada_silver(
         escritor.writeheader()
         escritor.writerows(registros)
 
-    print(f"Processamento concluído. {len(registros)} CEP(s) únicos salvos na Silver.")
+    logger.info(
+        "Processamento concluído. %d CEP(s) únicos salvos na Silver.", len(registros)
+    )
     return len(registros)
 
 
 def main() -> int:
+    logging.basicConfig(
+        level=logging.INFO,
+        format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
+        datefmt="%Y-%m-%d %H:%M:%S",
+    )
     return 0 if processar_camada_silver() > 0 else 1
 
 

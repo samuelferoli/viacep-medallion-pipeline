@@ -3,10 +3,14 @@
 from __future__ import annotations
 
 import argparse
+import logging
 
 from extracao_bronze import extrair_cep
 from processamento_gold import processar_camada_gold
 from processamento_silver import processar_camada_silver
+
+
+logger = logging.getLogger(__name__)
 
 
 def criar_parser() -> argparse.ArgumentParser:
@@ -26,23 +30,29 @@ def criar_parser() -> argparse.ArgumentParser:
 
 
 def main() -> int:
+    logging.basicConfig(
+        level=logging.INFO,
+        format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
+        datefmt="%Y-%m-%d %H:%M:%S",
+    )
     args = criar_parser().parse_args()
     if not args.somente_processar:
         ceps = args.cep or [input("Digite o CEP (somente números): ")]
         for cep in ceps:
             try:
                 caminho, _ = extrair_cep(cep)
-                print(f"Bronze gerada: {caminho.name}")
+                logger.info("Bronze gerada: %s", caminho.name)
             except (ValueError, RuntimeError) as erro:
-                print(f"ERRO ao extrair {cep}: {erro}")
+                logger.error("Erro ao extrair %s: %s", cep, erro)
                 return 1
 
     total_silver = processar_camada_silver()
     total_gold = processar_camada_gold() if total_silver else 0
     if not total_gold:
+        logger.error("Pipeline interrompido sem registros gerados na camada Gold.")
         return 1
 
-    print(f"Pipeline concluído com sucesso para {total_gold} CEP(s).")
+    logger.info("Pipeline concluído com sucesso para %d CEP(s).", total_gold)
     return 0
 
 
