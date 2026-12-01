@@ -4,17 +4,20 @@ from __future__ import annotations
 
 import argparse
 import json
+import logging
 import re
 from datetime import datetime
 from pathlib import Path
 from typing import Any
 
 import requests
+from logging_config import configurar_logging
 
 
 BASE_DIR = Path(__file__).resolve().parent
 PASTA_BRONZE = BASE_DIR / "datalake" / "bronze"
 TIMEOUT_SEGUNDOS = 10
+logger = logging.getLogger(__name__)
 
 
 def normalizar_cep(cep: str) -> str:
@@ -62,19 +65,23 @@ def criar_parser() -> argparse.ArgumentParser:
 
 
 def main() -> int:
+    configurar_logging()
     args = criar_parser().parse_args()
     cep = args.cep or input("Digite o CEP (somente números): ")
-    print("Iniciando extração da API...")
+    logger.info("Iniciando extração da API...")
     try:
         caminho, dados = extrair_cep(cep)
     except (ValueError, RuntimeError) as erro:
-        print(f"ERRO: {erro}")
+        logger.error("Falha na extração da API: %s", erro)
         return 1
 
     if dados.get("erro") is True or dados.get("erro") == "true":
-        print(f"AVISO: o ViaCEP informou que o CEP não existe. Resposta arquivada em: {caminho}")
+        logger.warning(
+            "O ViaCEP informou que o CEP não existe. Resposta arquivada em: %s",
+            caminho,
+        )
     else:
-        print(f"SUCESSO! Arquivo bruto salvo em: {caminho}")
+        logger.info("Arquivo bruto salvo em: %s", caminho)
     return 0
 
 

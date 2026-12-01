@@ -4,16 +4,20 @@ from __future__ import annotations
 
 import argparse
 import http.server
+import logging
 import webbrowser
 from functools import partial
 from pathlib import Path
+from typing import Any
 from urllib.parse import unquote, urlsplit
+from logging_config import configurar_logging
 
 
 BASE_DIR = Path(__file__).resolve().parent
 HOST = "127.0.0.1"
 PORTA_PADRAO = 8000
 EXTENSOES_DADOS = {".csv", ".json"}
+logger = logging.getLogger(__name__)
 
 
 class DashboardHTTPRequestHandler(http.server.SimpleHTTPRequestHandler):
@@ -47,6 +51,18 @@ class DashboardHTTPRequestHandler(http.server.SimpleHTTPRequestHandler):
         self.send_header("Referrer-Policy", "no-referrer")
         super().end_headers()
 
+    def _registrar(self, nivel: int, formato: str, args: tuple[Any, ...]) -> None:
+        # Mesmo escape de caracteres de controle do BaseHTTPRequestHandler.log_message,
+        # pois a linha da requisição vem do cliente.
+        mensagem = (formato % args).translate(self._control_char_table)
+        logger.log(nivel, "%s - %s", self.address_string(), mensagem)
+
+    def log_message(self, format: str, *args: Any) -> None:
+        self._registrar(logging.INFO, format, args)
+
+    def log_error(self, format: str, *args: Any) -> None:
+        self._registrar(logging.WARNING, format, args)
+
 
 class ServidorDashboard(http.server.ThreadingHTTPServer):
     allow_reuse_address = True
@@ -56,14 +72,14 @@ def iniciar_servidor(porta: int = PORTA_PADRAO, abrir_navegador: bool = True) ->
     handler = partial(DashboardHTTPRequestHandler, directory=str(BASE_DIR))
     with ServidorDashboard((HOST, porta), handler) as servidor:
         url = f"http://{HOST}:{porta}"
-        print(f"Dashboard disponível em {url}")
-        print("Para encerrar o servidor, pressione CTRL+C.")
+        logger.info("Dashboard disponível em %s", url)
+        logger.info("Para encerrar o servidor, pressione CTRL+C.")
         if abrir_navegador:
             webbrowser.open(url)
         try:
             servidor.serve_forever()
         except KeyboardInterrupt:
-            print("\nServidor encerrado pelo usuário.")
+            logger.info("Servidor encerrado pelo usuário.")
 
 
 def criar_parser() -> argparse.ArgumentParser:
@@ -74,6 +90,7 @@ def criar_parser() -> argparse.ArgumentParser:
 
 
 def main() -> None:
+    configurar_logging()
     args = criar_parser().parse_args()
     iniciar_servidor(args.porta, not args.sem_navegador)
 

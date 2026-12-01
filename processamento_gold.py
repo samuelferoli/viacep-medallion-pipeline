@@ -4,15 +4,18 @@ from __future__ import annotations
 
 import csv
 import json
+import logging
 from collections import Counter
 from datetime import datetime
 from pathlib import Path
 from typing import Any
+from logging_config import configurar_logging
 
 
 BASE_DIR = Path(__file__).resolve().parent
 PASTA_SILVER = BASE_DIR / "datalake" / "silver"
 PASTA_GOLD = BASE_DIR / "datalake" / "gold"
+logger = logging.getLogger(__name__)
 
 
 def calcular_distribuicao(
@@ -28,16 +31,16 @@ def processar_camada_gold(
     pasta_gold: Path = PASTA_GOLD,
 ) -> int:
     """Gera métricas Gold a partir do CSV consolidado da Silver."""
-    print("Iniciando processamento da Camada Gold...")
+    logger.info("Iniciando processamento da Camada Gold...")
     caminho_csv = pasta_silver / "consolidado_ceps.csv"
     if not caminho_csv.is_file():
-        print(f"Erro: arquivo Silver não encontrado em {caminho_csv}")
+        logger.error("Arquivo Silver não encontrado em %s", caminho_csv)
         return 0
 
     with caminho_csv.open("r", encoding="utf-8-sig", newline="") as arquivo_csv:
         dados_silver = list(csv.DictReader(arquivo_csv))
     if not dados_silver:
-        print("Nenhum dado encontrado no arquivo consolidado da Silver.")
+        logger.warning("Nenhum dado encontrado no arquivo consolidado da Silver.")
         return 0
 
     metricas = {
@@ -70,11 +73,12 @@ def processar_camada_gold(
             json.dumps(conteudo, ensure_ascii=False, indent=4), encoding="utf-8"
         )
 
-    print(f"Camada Gold concluída para {len(dados_silver)} CEP(s).")
+    logger.info("Camada Gold concluída para %d CEP(s).", len(dados_silver))
     return len(dados_silver)
 
 
 def main() -> int:
+    configurar_logging()
     return 0 if processar_camada_gold() > 0 else 1
 
 
