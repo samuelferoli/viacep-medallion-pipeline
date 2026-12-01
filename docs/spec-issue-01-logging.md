@@ -46,47 +46,47 @@ logging.basicConfig(
 ## Alterações por Módulo
 
 ### `extracao_bronze.py`
-- Configurar `logging.basicConfig(...)` em `main()`.
+- Chamar `configurar_logging()` (de `logging_config.py`, que encapsula `logging.basicConfig(...)`) em `main()`.
 - Substituir `print()` em `main()`:
-  - Linha 67 (`Iniciando extração da API...`) → `logger.info(...)`
-  - Linha 71 (`ERRO: {erro}`) → `logger.error("Falha na extração da API: %s", erro)`
-  - Linha 75 (`AVISO: o ViaCEP informou que o CEP não existe...`) → `logger.warning("O ViaCEP informou que o CEP não existe. Resposta arquivada em: %s", caminho)`
-  - Linha 77 (`SUCESSO! Arquivo bruto salvo em: {caminho}`) → `logger.info("Arquivo bruto salvo em: %s", caminho)`
+  - (`Iniciando extração da API...`) → `logger.info(...)`
+  - (`ERRO: {erro}`) → `logger.error("Falha na extração da API: %s", erro)`
+  - (`AVISO: o ViaCEP informou que o CEP não existe...`) → `logger.warning("O ViaCEP informou que o CEP não existe. Resposta arquivada em: %s", caminho)`
+  - (`SUCESSO! Arquivo bruto salvo em: {caminho}`) → `logger.info("Arquivo bruto salvo em: %s", caminho)`
 - Manter `normalizar_cep()` e `extrair_cep()` apenas lançando exceções (`ValueError`, `RuntimeError`) para evitar logs duplicados entre a função e `main()`.
 
 ### `processamento_silver.py`
-- Configurar `logging.basicConfig(...)` em `main()`.
+- Chamar `configurar_logging()` (de `logging_config.py`, que encapsula `logging.basicConfig(...)`) em `main()`.
 - Substituir `print()` em `processar_camada_silver()`:
-  - Linha 73 (`Iniciando processamento da Camada Silver...`) → `logger.info(...)`
-  - Linha 76 (`Nenhum arquivo encontrado na camada Bronze para processar.`) → `logger.warning(...)`
-  - Linha 79 (`Encontrados N arquivos na camada Bronze.`) → `logger.info("Encontrados %d arquivos na camada Bronze.", len(arquivos_bronze))`
-  - Linha 89 (`Ignorando {arquivo}: resposta de CEP inválido.`) → `logger.warning("Ignorando %s: resposta de CEP inválido.", caminho_arquivo.name)`
-  - Linha 100 (`Ignorando {arquivo}: {erro}.`) → `logger.warning("Ignorando %s: %s.", caminho_arquivo.name, erro)`
-  - Linha 103 (`Nenhum registro válido foi encontrado na camada Bronze.`) → `logger.error(...)`
-  - Linha 128 (`Processamento concluído. N CEP(s) únicos salvos na Silver.`) → `logger.info("Processamento concluído. %d CEP(s) únicos salvos na Silver.", len(registros))`
+  - (`Iniciando processamento da Camada Silver...`) → `logger.info(...)`
+  - (`Nenhum arquivo encontrado na camada Bronze para processar.`) → `logger.warning(...)`
+  - (`Encontrados N arquivos na camada Bronze.`) → `logger.info("Encontrados %d arquivos na camada Bronze.", len(arquivos_bronze))`
+  - (`Ignorando {arquivo}: resposta de CEP inválido.`) → `logger.warning("Ignorando %s: resposta de CEP inválido.", caminho_arquivo.name)`
+  - (`Ignorando {arquivo}: {erro}.`) → `logger.warning("Ignorando %s: %s.", caminho_arquivo.name, erro)`
+  - (`Nenhum registro válido foi encontrado na camada Bronze.`) → `logger.error(...)`
+  - (`Processamento concluído. N CEP(s) únicos salvos na Silver.`) → `logger.info("Processamento concluído. %d CEP(s) únicos salvos na Silver.", len(registros))`
 
 ### `processamento_gold.py`
-- Configurar `logging.basicConfig(...)` em `main()`.
+- Chamar `configurar_logging()` (de `logging_config.py`, que encapsula `logging.basicConfig(...)`) em `main()`.
 - Substituir `print()` em `processar_camada_gold()`:
-  - Linha 31 (`Iniciando processamento da Camada Gold...`) → `logger.info(...)`
-  - Linha 34 (`Erro: arquivo Silver não encontrado...`) → `logger.error("Arquivo Silver não encontrado em %s", caminho_csv)`
-  - Linha 40 (`Nenhum dado encontrado no arquivo consolidado da Silver.`) → `logger.warning(...)`
-  - Linha 73 (`Camada Gold concluída para N CEP(s).`) → `logger.info("Camada Gold concluída para %d CEP(s).", len(dados_silver))`
+  - (`Iniciando processamento da Camada Gold...`) → `logger.info(...)`
+  - (`Erro: arquivo Silver não encontrado...`) → `logger.error("Arquivo Silver não encontrado em %s", caminho_csv)`
+  - (`Nenhum dado encontrado no arquivo consolidado da Silver.`) → `logger.warning(...)`
+  - (`Camada Gold concluída para N CEP(s).`) → `logger.info("Camada Gold concluída para %d CEP(s).", len(dados_silver))`
 
 ### `pipeline.py`
-- Configurar `logging.basicConfig(...)` no início de `main()`.
+- Chamar `configurar_logging()` no início de `main()`.
 - Substituir `print()` em `main()`:
-  - Linha 35 (`Bronze gerada: {caminho.name}`) → `logger.info("Bronze gerada: %s", caminho.name)`
-  - Linha 37 (`ERRO ao extrair {cep}: {erro}`) → `logger.error("Erro ao extrair %s: %s", cep, erro)`
-  - Linha 42 (`if not total_gold:`): registrar `logger.error("Pipeline interrompido sem registros gerados na camada Gold.")` antes de retornar `1`.
-  - Linha 45 (`Pipeline concluído com sucesso para N CEP(s).`) → `logger.info("Pipeline concluído com sucesso para %d CEP(s).", total_gold)`
+  - (`Bronze gerada: {caminho.name}`) → `logger.info("Bronze gerada: %s", caminho.name)`
+  - (`ERRO ao extrair {cep}: {erro}`) → `logger.error("Erro ao extrair %s: %s", cep, erro)`
+  - (`if not total_gold:`): registrar `logger.error("Pipeline interrompido sem registros gerados na camada Gold.")` antes de retornar `1`.
+  - (`Pipeline concluído com sucesso para N CEP(s).`) → `logger.info("Pipeline concluído com sucesso para %d CEP(s).", total_gold)`
 
 ### `dashboard_server.py`
-- Configurar `logging.basicConfig(...)` em `main()`.
+- Chamar `configurar_logging()` (de `logging_config.py`, que encapsula `logging.basicConfig(...)`) em `main()`.
 - Substituir `print()` em `iniciar_servidor()`:
-  - Linha 59 (`Dashboard disponível em {url}`) → `logger.info("Dashboard disponível em %s", url)`
-  - Linha 60 (`Para encerrar o servidor, pressione CTRL+C.`) → `logger.info("Para encerrar o servidor, pressione CTRL+C.")`
-  - Linha 66 (`\nServidor encerrado pelo usuário.`) → `logger.info("Servidor encerrado pelo usuário.")`
+  - (`Dashboard disponível em {url}`) → `logger.info("Dashboard disponível em %s", url)`
+  - (`Para encerrar o servidor, pressione CTRL+C.`) → `logger.info("Para encerrar o servidor, pressione CTRL+C.")`
+  - (`\nServidor encerrado pelo usuário.`) → `logger.info("Servidor encerrado pelo usuário.")`
 - Sobrescrever `DashboardHTTPRequestHandler.log_message` para encaminhar logs de requisições HTTP do `SimpleHTTPRequestHandler` ao `logger.info(...)` em vez de escrever diretamente em `sys.stderr`.
 
 ## Plano de Testes (`tests/test_pipeline.py`)
@@ -115,6 +115,6 @@ Validar emissões com `with self.assertLogs("<modulo>", level=...)`:
 
 - [ ] Nenhum `print(` restante nos 5 módulos.
 - [ ] `logger = logging.getLogger(__name__)` presente em todos os 5 módulos.
-- [ ] `logging.basicConfig(...)` com horário e nível em `pipeline.py` e nos blocos `main()` dos demais scripts.
+- [ ] `configurar_logging()` (`logging.basicConfig(...)` com horário e nível em `pipeline.py` e nos blocos `main()` dos demais scripts).
 - [ ] Arquivos ignorados com `logger.warning(...)` e falhas com `logger.error(...)`.
 - [ ] `python -m unittest discover -s tests -v` passando integralmente com cobertura via `assertLogs`.

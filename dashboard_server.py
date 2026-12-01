@@ -10,6 +10,7 @@ from functools import partial
 from pathlib import Path
 from typing import Any
 from urllib.parse import unquote, urlsplit
+from logging_config import configurar_logging
 
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -50,8 +51,17 @@ class DashboardHTTPRequestHandler(http.server.SimpleHTTPRequestHandler):
         self.send_header("Referrer-Policy", "no-referrer")
         super().end_headers()
 
+    def _registrar(self, nivel: int, formato: str, args: tuple[Any, ...]) -> None:
+        # Mesmo escape de caracteres de controle do BaseHTTPRequestHandler.log_message,
+        # pois a linha da requisição vem do cliente.
+        mensagem = (formato % args).translate(self._control_char_table)
+        logger.log(nivel, "%s - %s", self.address_string(), mensagem)
+
     def log_message(self, format: str, *args: Any) -> None:
-        logger.info("%s - %s", self.address_string(), format % args)
+        self._registrar(logging.INFO, format, args)
+
+    def log_error(self, format: str, *args: Any) -> None:
+        self._registrar(logging.WARNING, format, args)
 
 
 class ServidorDashboard(http.server.ThreadingHTTPServer):
@@ -80,11 +90,7 @@ def criar_parser() -> argparse.ArgumentParser:
 
 
 def main() -> None:
-    logging.basicConfig(
-        level=logging.INFO,
-        format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
-        datefmt="%Y-%m-%d %H:%M:%S",
-    )
+    configurar_logging()
     args = criar_parser().parse_args()
     iniciar_servidor(args.porta, not args.sem_navegador)
 

@@ -6,6 +6,7 @@ import argparse
 import logging
 
 from extracao_bronze import extrair_cep
+from logging_config import configurar_logging
 from processamento_gold import processar_camada_gold
 from processamento_silver import processar_camada_silver
 
@@ -30,11 +31,7 @@ def criar_parser() -> argparse.ArgumentParser:
 
 
 def main() -> int:
-    logging.basicConfig(
-        level=logging.INFO,
-        format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
-        datefmt="%Y-%m-%d %H:%M:%S",
-    )
+    configurar_logging()
     args = criar_parser().parse_args()
     if not args.somente_processar:
         ceps = args.cep or [input("Digite o CEP (somente números): ")]
@@ -47,7 +44,11 @@ def main() -> int:
                 return 1
 
     total_silver = processar_camada_silver()
-    total_gold = processar_camada_gold() if total_silver else 0
+    if not total_silver:
+        logger.error("Pipeline interrompido sem registros gerados na camada Silver.")
+        return 1
+
+    total_gold = processar_camada_gold()
     if not total_gold:
         logger.error("Pipeline interrompido sem registros gerados na camada Gold.")
         return 1

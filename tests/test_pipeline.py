@@ -1,5 +1,6 @@
 import csv
 import json
+import logging
 import sys
 import tempfile
 import unittest
@@ -21,7 +22,24 @@ from processamento_silver import (
 )
 
 
-class TestExtracaoBronze(unittest.TestCase):
+class RestauraLoggingRaizMixin:
+    """Remove handlers que main() instala no logger raiz, evitando vazamento entre testes."""
+
+    def setUp(self):
+        super().setUp()
+        raiz = logging.getLogger()
+        handlers, nivel = list(raiz.handlers), raiz.level
+
+        def restaurar():
+            for handler in list(raiz.handlers):
+                if handler not in handlers:
+                    raiz.removeHandler(handler)
+            raiz.setLevel(nivel)
+
+        self.addCleanup(restaurar)
+
+
+class TestExtracaoBronze(RestauraLoggingRaizMixin, unittest.TestCase):
     def test_normaliza_cep_com_ou_sem_hifen(self):
         self.assertEqual(normalizar_cep("01001-000"), "01001000")
         self.assertEqual(normalizar_cep("01001000"), "01001000")
@@ -235,7 +253,7 @@ class TestCamadaGold(unittest.TestCase):
             self.assertTrue(any("Nenhum dado encontrado no arquivo consolidado da Silver" in msg for msg in cm.output))
 
 
-class TestPipeline(unittest.TestCase):
+class TestPipeline(RestauraLoggingRaizMixin, unittest.TestCase):
     @patch("pipeline.processar_camada_gold", return_value=3)
     @patch("pipeline.processar_camada_silver", return_value=3)
     def test_pipeline_main_somente_processar_registra_conclusao(self, _mock_silver, _mock_gold):
@@ -255,13 +273,24 @@ class TestPipeline(unittest.TestCase):
         self.assertEqual(codigo, 1)
         self.assertTrue(any("ERROR:pipeline:Erro ao extrair 01001000: falha de rede" in msg for msg in cm.output))
 
+    @patch("pipeline.processar_camada_gold")
     @patch("pipeline.processar_camada_silver", return_value=0)
-    def test_pipeline_main_registra_erro_quando_gold_sem_registros(self, _mock_silver):
+    def test_pipeline_main_registra_erro_quando_silver_sem_registros(self, _mock_silver, mock_gold):
         with patch.object(sys, "argv", ["pipeline.py", "--somente-processar"]):
             with self.assertLogs("pipeline", level="ERROR") as cm:
                 codigo = pipeline.main()
         self.assertEqual(codigo, 1)
-        self.assertTrue(any("Pipeline interrompido sem registros gerados na camada Gold." in msg for msg in cm.output))
+        mock_gold.assert_not_called()
+        self.assertTrue(any("sem registros gerados na camada Silver." in msg for msg in cm.output))
+
+    @patch("pipeline.processar_camada_gold", return_value=0)
+    @patch("pipeline.processar_camada_silver", return_value=2)
+    def test_pipeline_main_registra_erro_quando_gold_sem_registros(self, _mock_silver, _mock_gold):
+        with patch.object(sys, "argv", ["pipeline.py", "--somente-processar"]):
+            with self.assertLogs("pipeline", level="ERROR") as cm:
+                codigo = pipeline.main()
+        self.assertEqual(codigo, 1)
+        self.assertTrue(any("sem registros gerados na camada Gold." in msg for msg in cm.output))
 
 
 class TestDashboardServer(unittest.TestCase):
@@ -275,6 +304,30 @@ class TestDashboardServer(unittest.TestCase):
 
         self.assertTrue(any("Dashboard disponível em http://127.0.0.1:8123" in msg for msg in cm.output))
         self.assertTrue(any("Servidor encerrado pelo usuário." in msg for msg in cm.output))
+
+    def _handler_falso(self):
+        handler = dashboard_server.DashboardHTTPRequestHandler.__new__(
+            dashboard_server.DashboardHTTPRequestHandler
+        )
+        handler.client_address = ("127.0.0.1", 12345)
+        return handler
+
+    def test_log_message_escapa_caracteres_de_controle(self):
+        handler = self._handler_falso()
+        with self.assertLogs("dashboard_server", level="INFO") as cm:
+            handler.log_message("%s", "GET /\x1b[2J\r\n")
+        self.assertEqual(len(cm.records), 1)
+        mensagem = cm.records[0].getMessage()
+        self.assertNotIn("\x1b", mensagem)
+        self.assertNotIn("\r", mensagem)
+        self.assertIn("\\x1b", mensagem)
+
+    def test_log_error_registra_em_warning(self):
+        handler = self._handler_falso()
+        with self.assertLogs("dashboard_server", level="INFO") as cm:
+            handler.log_error("code %d, message %s", 404, "Recurso não encontrado")
+        self.assertEqual(cm.records[0].levelno, logging.WARNING)
+        self.assertIn("code 404", cm.records[0].getMessage())
 
 
 if __name__ == "__main__":

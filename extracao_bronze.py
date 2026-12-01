@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import Any
 
 import requests
+from logging_config import configurar_logging
 
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -64,11 +65,7 @@ def criar_parser() -> argparse.ArgumentParser:
 
 
 def main() -> int:
-    logging.basicConfig(
-        level=logging.INFO,
-        format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
-        datefmt="%Y-%m-%d %H:%M:%S",
-    )
+    configurar_logging()
     args = criar_parser().parse_args()
     cep = args.cep or input("Digite o CEP (somente números): ")
     logger.info("Iniciando extração da API...")

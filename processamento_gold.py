@@ -9,6 +9,7 @@ from collections import Counter
 from datetime import datetime
 from pathlib import Path
 from typing import Any
+from logging_config import configurar_logging
 
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -77,11 +78,7 @@ def processar_camada_gold(
 
 
 def main() -> int:
-    logging.basicConfig(
-        level=logging.INFO,
-        format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
-        datefmt="%Y-%m-%d %H:%M:%S",
-    )
+    configurar_logging()
     return 0 if processar_camada_gold() > 0 else 1
 
 
